@@ -1,0 +1,13 @@
+[package]
+name = "discord-http-worker"
+description = "Cloudflare Workers WASM adapter and Fetch follow-up client for discord-http-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+discord-http-core.workspace = true
+worker.workspace = true
+wasm-bindgen.workspace = true
+js-sys.workspace = true

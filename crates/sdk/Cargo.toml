@@ -1,0 +1,22 @@
+[package]
+name = "discord-http"
+description = "Unified facade SDK for runtime-independent Discord HTTP Interactions and Webhook Events (Axum, Cloudflare Workers, AWS Lambda, WASM)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+fast = ["discord-http-core/fast"]
+twilight-model = ["discord-http-core/twilight-model"]
+axum = ["dep:discord-http-axum"]
+reqwest = ["axum", "discord-http-axum/reqwest"]
+worker = ["dep:discord-http-worker"]
+lambda = ["dep:discord-http-lambda"]
+
+[dependencies]
+discord-http-core.workspace = true
+discord-http-axum = { path = "../axum", version = "0.1.0", default-features = false, optional = true }
+discord-http-worker = { path = "../worker", version = "0.1.0", optional = true }
+discord-http-lambda = { path = "../lambda", version = "0.1.0", optional = true }

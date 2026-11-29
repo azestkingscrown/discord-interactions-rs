@@ -1,0 +1,26 @@
+[package]
+name = "discord-http-core"
+description = "Runtime-independent, WASM-ready core SDK for Discord HTTP Interactions and Webhook Events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Enable ed25519-dalek precomputed tables (speeds up signing; minimal impact on verification).
+fast = ["ed25519-dalek/fast"]
+# Optional compatibility bridge to twilight-model types (WASM-compatible).
+twilight-model = ["dep:twilight-model"]
+
+[dependencies]
+ed25519-dalek.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+twilight-model = { workspace = true, optional = true }
+
+[[bench]]
+name = "verify_bench"
+harness = false

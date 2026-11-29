@@ -1,0 +1,13 @@
+[package]
+name = "lambda-bot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+discord-http-core.workspace = true
+discord-http-lambda.workspace = true
+lambda_http.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

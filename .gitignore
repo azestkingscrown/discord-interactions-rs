@@ -1,0 +1,5 @@
+/target
+/examples/cf-worker-bot/build
+/examples/cf-worker-bot/.wrangler
+Cargo.lock
+*.wasm

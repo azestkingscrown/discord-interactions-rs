@@ -1,0 +1,27 @@
+[package]
+name = "discord-http-axum"
+description = "Axum adapter, auto-defer helper, webhook events route, and reqwest follow-up client for discord-http-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["reqwest"]
+reqwest = ["dep:reqwest"]
+
+[dependencies]
+discord-http-core.workspace = true
+axum.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+tokio = { version = "1", features = ["rt", "time", "macros"] }
+thiserror.workspace = true
+reqwest = { workspace = true, optional = true }
+
+[dev-dependencies]
+ed25519-dalek.workspace = true
+hex.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower.workspace = true
