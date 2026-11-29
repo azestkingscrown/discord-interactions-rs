@@ -1,4 +1,4 @@
-//! Unified facade crate for the `rust-discord` ultralight Discord HTTP Interactions SDK.
+//! Unified facade crate for the `discord-interactions-rs` ultralight Discord HTTP Interactions SDK.
 //!
 //! By default, only the runtime-independent, WASM-ready [`discord_http_core`] crate is enabled.
 //! Enable runtime adapters via Cargo features:

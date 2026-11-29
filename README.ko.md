@@ -1,8 +1,8 @@
-# rust-discord
+# discord-interactions-rs
 
 [English](README.md) | **한국어**
 
-[![CI](https://github.com/azestkingscrown/rust-discord/actions/workflows/ci.yml/badge.svg)](https://github.com/azestkingscrown/rust-discord/actions/workflows/ci.yml)
+[![CI](https://github.com/azestkingscrown/discord-interactions-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/azestkingscrown/discord-interactions-rs/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE-APACHE)
 [![Rust Edition 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 [![Unsafe Forbidden](https://img.shields.io/badge/unsafe-forbid-brightgreen.svg)](crates/core/src/lib.rs)
@@ -15,7 +15,7 @@
 
 ---
 
-## 왜 `rust-discord`인가요?
+## 왜 `discord-interactions-rs`인가요?
 
 대부분의 Rust Discord 라이브러리는 상시 연결되는 Gateway WebSocket과 Tokio 런타임에 강하게 결합되어 있습니다. 슬래시 커맨드, 버튼/셀렉트 컴포넌트, 모달을 **Discord HTTP Interactions**로 운영할 때는 샤드 매니저나 캐시, 심지어 코어 크레이트의 비동기 런타임 의존성조차 필요하지 않습니다.
 

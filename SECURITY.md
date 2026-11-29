@@ -1,8 +1,8 @@
 # Security Policy
 
-## Security Guarantees in `rust-discord`
+## Security Guarantees in `discord-interactions-rs`
 
-`rust-discord` handles untrusted public HTTP endpoints receiving Discord Interactions and Webhook Events and enforces the following safeguards by default:
+`discord-interactions-rs` handles untrusted public HTTP endpoints receiving Discord Interactions and Webhook Events and enforces the following safeguards by default:
 
 - `#![forbid(unsafe_code)]` across all library crates.
 - Header pre-validation (`X-Signature-Ed25519` and `X-Signature-Timestamp`) **before** buffering request bodies (`401 Unauthorized`).

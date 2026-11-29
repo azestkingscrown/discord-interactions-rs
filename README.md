@@ -1,8 +1,8 @@
-# rust-discord
+# discord-interactions-rs
 
 **English** | [한국어](README.ko.md)
 
-[![CI](https://github.com/azestkingscrown/rust-discord/actions/workflows/ci.yml/badge.svg)](https://github.com/azestkingscrown/rust-discord/actions/workflows/ci.yml)
+[![CI](https://github.com/azestkingscrown/discord-interactions-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/azestkingscrown/discord-interactions-rs/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE-APACHE)
 [![Rust Edition 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 [![Unsafe Forbidden](https://img.shields.io/badge/unsafe-forbid-brightgreen.svg)](crates/core/src/lib.rs)
@@ -13,7 +13,7 @@ Write your interaction router and handlers once, then deploy them unmodified to 
 
 ---
 
-## Why `rust-discord`?
+## Why `discord-interactions-rs`?
 
 Most Rust Discord libraries are built around long-lived Gateway WebSocket connections and couple tightly to Tokio. When you run a slash-command / component / modal bot over **Discord HTTP Interactions**, you don't need a Gateway shard manager, cache, or even an async runtime in the core crate.
 

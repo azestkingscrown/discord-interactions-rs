@@ -148,7 +148,7 @@ impl UserAgent {
     /// Default User-Agent identifying this SDK and package version.
     pub fn default_sdk() -> Self {
         Self(format!(
-            "DiscordBot (https://github.com/azestkingscrown/rust-discord, {})",
+            "DiscordBot (https://github.com/azestkingscrown/discord-interactions-rs, {})",
             env!("CARGO_PKG_VERSION")
         ))
     }

@@ -1,6 +1,6 @@
-# Contributing to `rust-discord`
+# Contributing to `discord-interactions-rs`
 
-Thank you for your interest in contributing to `rust-discord`!
+Thank you for your interest in contributing to `discord-interactions-rs`!
 
 ## Architectural Invariants
 
@@ -51,4 +51,4 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 ## License
 
-By contributing to `rust-discord`, you agree that your contributions will be licensed under the **Apache License, Version 2.0** ([LICENSE-APACHE](LICENSE-APACHE)), as specified in Section 5 of the license.
+By contributing to `discord-interactions-rs`, you agree that your contributions will be licensed under the **Apache License, Version 2.0** ([LICENSE-APACHE](LICENSE-APACHE)), as specified in Section 5 of the license.
