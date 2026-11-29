@@ -205,3 +205,7 @@ cargo run -p axum-bot -- --export-commands
 Licensed under the **Apache License, Version 2.0** ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>).
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this work by you, as defined in the Apache-2.0 license, shall be licensed under Apache-2.0 without any additional terms or conditions.
+
+---
+
+> **Disclaimer:** This project is an independent, unofficial SDK and is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc.

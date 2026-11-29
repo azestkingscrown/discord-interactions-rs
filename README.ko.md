@@ -207,3 +207,7 @@ cargo run -p axum-bot -- --export-commands
 본 프로젝트는 **Apache License, Version 2.0** 하에 배포됩니다 ([LICENSE-APACHE](LICENSE-APACHE) 또는 <http://www.apache.org/licenses/LICENSE-2.0>).
 
 별도로 명시하지 않는 한, 본 저장소에 의도적으로 제출된 모든 기여(Contribution)는 Apache-2.0 라이선스 제5조에 따라 추가 조건 없이 Apache-2.0으로 라이선스됩니다.
+
+---
+
+> **면책 조항:** 본 프로젝트는 독립적으로 개발된 비공식 SDK이며 Discord Inc.와 제휴, 보증 또는 후원 관계가 없습니다. "Discord"는 Discord Inc.의 상표입니다.
