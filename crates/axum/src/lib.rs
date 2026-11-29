@@ -6,7 +6,7 @@
 //! - Enforces a configurable maximum body size (default 1 MiB -> `413 Payload Too Large`).
 //! - Encodes responses transparently as `application/json` or `multipart/form-data` (when files
 //!   are attached via [`InteractionResponse::with_file`]).
-//! - Schedules deferred background tasks with `tokio::spawn` and provides [`auto_defer`] to race
+//! - Schedules deferred background tasks with `tokio::spawn` and provides [`auto_defer_with_timeout`] to race
 //!   against Discord's 3-second deadline without losing in-flight work.
 //! - Provides [`webhook_events_route`] for Discord HTTP Webhook Events (`204 No Content`).
 
@@ -83,7 +83,7 @@ impl Default for AxumConfig {
             max_age_secs: None,
             error_formatter: Arc::new(|err| {
                 InteractionResponse::ephemeral_message(format!(
-                    "요청 처리 중 오류가 발생했습니다: {err}"
+                    "An error occurred while processing your request: {err}"
                 ))
             }),
         }
@@ -403,8 +403,9 @@ where
                 }
             }
             Err(err) => {
-                let payload =
-                    EditMessagePayload::content(format!("요청 처리 중 오류가 발생했습니다: {err}"));
+                let payload = EditMessagePayload::content(format!(
+                    "An error occurred while processing your request: {err}"
+                ));
                 let _ = followup
                     .edit_original_response(application_id, &interaction_token, &payload)
                     .await;
@@ -449,8 +450,9 @@ where
                 }
             }
             Err(err) => {
-                let payload =
-                    EditMessagePayload::content(format!("요청 처리 중 오류가 발생했습니다: {err}"));
+                let payload = EditMessagePayload::content(format!(
+                    "An error occurred while processing your request: {err}"
+                ));
                 let _ = followup
                     .edit_original_response(application_id, &interaction_token, &payload)
                     .await;

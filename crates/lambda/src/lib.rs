@@ -71,7 +71,7 @@ impl Default for LambdaConfig {
             deferred_mode: LambdaDeferredMode::AwaitBeforeResponse,
             error_formatter: Arc::new(|err| {
                 InteractionResponse::ephemeral_message(format!(
-                    "요청 처리 중 오류가 발생했습니다: {err}"
+                    "An error occurred while processing your request: {err}"
                 ))
             }),
         }

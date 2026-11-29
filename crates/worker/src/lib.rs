@@ -66,7 +66,7 @@ impl Default for WorkerConfig {
             max_age_secs: None,
             error_formatter: Rc::new(|err| {
                 InteractionResponse::ephemeral_message(format!(
-                    "요청 처리 중 오류가 발생했습니다: {err}"
+                    "An error occurred while processing your request: {err}"
                 ))
             }),
         }

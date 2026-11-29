@@ -5,6 +5,14 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+readme.workspace = true
+documentation = "https://docs.rs/discord-http"
+rust-version = "1.85"
+keywords = ["discord", "interactions", "http", "wasm", "serverless"]
+categories = ["api-bindings", "asynchronous", "wasm", "web-programming"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = []

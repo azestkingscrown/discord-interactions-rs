@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  test:
+    name: Test (Native & Feature Matrix)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Workspace tests
+        run: cargo test --workspace
+      - name: Core all features
+        run: cargo test -p discord-http-core --all-features
+      - name: Axum without default reqwest feature
+        run: cargo test -p discord-http-axum --no-default-features
+      - name: Facade crate native feature matrix
+        run: cargo test -p discord-http --features "axum,reqwest,lambda,twilight-model,fast"
+
+  clippy:
+    name: Clippy (Native & WASM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Workspace Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Core all-features Clippy
+        run: cargo clippy -p discord-http-core --all-targets --all-features -- -D warnings
+      - name: Axum no-default-features Clippy
+        run: cargo clippy -p discord-http-axum --all-targets --no-default-features -- -D warnings
+      - name: Facade native features Clippy
+        run: cargo clippy -p discord-http --all-targets --features "axum,reqwest,lambda,twilight-model,fast" -- -D warnings
+      - name: WASM target Clippy
+        run: |
+          cargo clippy --target wasm32-unknown-unknown -p discord-http-core --all-features -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -p discord-http-worker -p cf-worker-bot -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -p discord-http --features "worker,twilight-model" -- -D warnings
+
+  wasm:
+    name: WASM Release Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Check core & facade for wasm32-unknown-unknown
+        run: |
+          cargo check --target wasm32-unknown-unknown -p discord-http-core
+          cargo check --target wasm32-unknown-unknown -p discord-http-core --all-features
+          cargo check --target wasm32-unknown-unknown -p discord-http --features "worker,twilight-model"
+      - name: Release build cf-worker-bot WASM artifact
+        run: cargo build --target wasm32-unknown-unknown --release -p cf-worker-bot
+
+  docs-and-package:
+    name: Rustdoc & Package Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build rustdoc with -D warnings
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo doc --workspace --no-deps
+          cargo doc --no-deps --all-features -p discord-http-core
+          cargo doc --no-deps --all-features -p discord-http
+      - name: Verify discord-http-core packaging
+        run: cargo package -p discord-http-core
