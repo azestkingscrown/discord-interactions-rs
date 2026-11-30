@@ -1,6 +1,7 @@
 use discord_http_core::builders::{
-    ActionRowBuilder, AllowedMentions, ButtonBuilder, EmbedBuilder, Permissions, SelectMenuBuilder,
-    SelectOption,
+    ActionRowBuilder, AllowedMentions, ButtonBuilder, ContainerBuilder, EmbedBuilder, Permissions,
+    SectionBuilder, SelectDefaultValue, SelectMenuBuilder, SelectOption, SeparatorBuilder,
+    TextDisplayBuilder,
 };
 use discord_http_core::model::{Interaction, Snowflake};
 use serde_json::json;
@@ -111,4 +112,49 @@ fn embed_button_select_action_row_and_allowed_mentions_builders() {
         am_targeted,
         json!({ "parse": [], "users": ["100", "200"], "replied_user": false })
     );
+}
+
+#[test]
+fn select_menu_premium_button_and_components_v2_builders() {
+    let premium = ButtonBuilder::premium(Snowflake(555)).build();
+    assert_eq!(premium, json!({ "type": 2, "style": 6, "sku_id": "555" }));
+
+    let channel_select = SelectMenuBuilder::channel("pick:channel")
+        .channel_types([0, 5])
+        .default_value(SelectDefaultValue::channel(Snowflake(12345)))
+        .build();
+    assert_eq!(channel_select["channel_types"], json!([0, 5]));
+    assert_eq!(
+        channel_select["default_values"],
+        json!([{ "id": "12345", "type": "channel" }])
+    );
+
+    let string_select = SelectMenuBuilder::string("pick:emoji")
+        .option(SelectOption::new("Rust", "rust").emoji_custom(Snowflake(98765), "ferris", false))
+        .build();
+    assert_eq!(
+        string_select["options"][0]["emoji"],
+        json!({ "id": "98765", "name": "ferris", "animated": false })
+    );
+
+    let container = ContainerBuilder::new()
+        .accent_color(0x5865F2)
+        .spoiler(false)
+        .text_display("## Header")
+        .separator(SeparatorBuilder::new().divider(true).spacing(1))
+        .component(
+            SectionBuilder::new()
+                .text_display("Row body")
+                .accessory(ButtonBuilder::primary("act:1", "Go").build())
+                .build(),
+        )
+        .build();
+    assert_eq!(container["type"], 17);
+    assert_eq!(container["accent_color"], 0x5865F2);
+    assert_eq!(
+        container["components"][0],
+        TextDisplayBuilder::new("## Header").build()
+    );
+    assert_eq!(container["components"][1]["type"], 14);
+    assert_eq!(container["components"][2]["type"], 9);
 }

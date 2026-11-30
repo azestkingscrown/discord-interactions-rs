@@ -3,7 +3,7 @@
 //! By default, only the runtime-independent, WASM-ready [`discord_http_core`] crate is enabled.
 //! Enable runtime adapters via Cargo features:
 //! - `axum`: Axum `MethodRouter` endpoint, auto-defer helper, and Webhook Events route
-//! - `reqwest`: Enables `axum` + `ReqwestHttpClient` for Discord REST v10 follow-ups
+//! - `reqwest`: Enables standalone `ReqwestHttpClient` for Discord REST v10 follow-ups (works with `axum`, `lambda`, or standalone)
 //! - `worker`: Cloudflare Workers WASM adapter + `WorkerHttpClient` + `WorkerSleeper`
 //! - `lambda`: AWS Lambda (`lambda_http`) adapter + `DeferredOffloader`
 //! - `twilight-model`: Optional compatibility bridge with `twilight-model`
@@ -12,6 +12,9 @@
 #![forbid(unsafe_code)]
 
 pub use discord_http_core::*;
+
+#[cfg(feature = "reqwest")]
+pub use discord_http_core::reqwest_client::{ReqwestClientError, ReqwestHttpClient};
 
 #[cfg(feature = "axum")]
 pub use discord_http_axum as axum;
@@ -25,8 +28,9 @@ pub use discord_http_lambda as lambda;
 /// Commonly used types re-exported for quick onboarding.
 pub mod prelude {
     pub use crate::builders::{
-        ActionRowBuilder, AllowedMentions, ButtonBuilder, ButtonStyle, EmbedBuilder, Permissions,
-        SelectMenuBuilder, SelectOption,
+        ActionRowBuilder, AllowedMentions, ButtonBuilder, ButtonStyle, ContainerBuilder,
+        EmbedBuilder, Permissions, SectionBuilder, SelectDefaultValue, SelectDefaultValueKind,
+        SelectMenuBuilder, SelectOption, SeparatorBuilder, TextDisplayBuilder,
     };
     pub use crate::followup::{
         AuthToken, EditMessagePayload, FollowupClient, FollowupMessagePayload, HttpClient,
@@ -34,7 +38,8 @@ pub mod prelude {
     };
     pub use crate::model::{
         AutocompleteChoice, CommandDefinition, CommandOptionDefinition, FLAG_EPHEMERAL,
-        Interaction, InteractionResponse, InteractionType, Snowflake, TextInputStyle,
+        Interaction, InteractionContextType, InteractionResponse, InteractionType, Snowflake,
+        TextInputBuilder, TextInputStyle,
     };
     pub use crate::multipart::FileAttachment;
     pub use crate::router::{

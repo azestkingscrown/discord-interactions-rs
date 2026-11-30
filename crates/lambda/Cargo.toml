@@ -14,8 +14,13 @@ categories = ["api-bindings", "asynchronous", "web-programming::http-server"]
 [package.metadata.docs.rs]
 all-features = true
 
+[features]
+default = []
+reqwest = ["discord-http-core/reqwest"]
+
 [dependencies]
 discord-http-core.workspace = true
+tokio = { version = "1", features = ["time"] }
 http.workspace = true
 lambda_http.workspace = true
 serde.workspace = true

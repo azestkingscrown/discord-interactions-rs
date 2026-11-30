@@ -23,6 +23,8 @@ pub mod builders;
 pub mod followup;
 pub mod model;
 pub mod multipart;
+#[cfg(feature = "reqwest")]
+pub mod reqwest_client;
 pub mod router;
 #[cfg(feature = "twilight-model")]
 pub mod twilight_compat;

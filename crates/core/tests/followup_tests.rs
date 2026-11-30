@@ -454,3 +454,67 @@ fn get_endpoints_multipart_uploads_and_rate_limit_retries_work() {
         HttpMethod::Patch
     );
 }
+
+#[test]
+fn single_command_crud_endpoints_and_poll_payload() {
+    let mock = MockHttpClient::new();
+    let client = FollowupClient::with_default_user_agent(mock.clone());
+    let app_id = Snowflake(100);
+    let guild_id = Snowflake(200);
+    let cmd_id = Snowflake(300);
+    let auth = AuthToken::Bot("bot-secret".to_owned());
+    let def = CommandDefinition::chat_input("ping", "Ping pong");
+
+    block_on(client.create_global_command(app_id, &auth, &def)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Post);
+    assert!(
+        mock.last_request()
+            .url
+            .ends_with("/applications/100/commands")
+    );
+
+    block_on(client.edit_global_command(app_id, cmd_id, &auth, &def)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Patch);
+    assert!(
+        mock.last_request()
+            .url
+            .ends_with("/applications/100/commands/300")
+    );
+
+    mock.set_response(Ok(HttpResponse {
+        status: 204,
+        headers: vec![],
+        body: vec![],
+    }));
+    block_on(client.delete_global_command(app_id, cmd_id, &auth)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Delete);
+
+    block_on(client.create_guild_command(app_id, guild_id, &auth, &def)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Post);
+    assert!(
+        mock.last_request()
+            .url
+            .ends_with("/applications/100/guilds/200/commands")
+    );
+
+    block_on(client.edit_guild_command(app_id, guild_id, cmd_id, &auth, &def)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Patch);
+    assert!(
+        mock.last_request()
+            .url
+            .ends_with("/applications/100/guilds/200/commands/300")
+    );
+
+    mock.set_response(Ok(HttpResponse {
+        status: 204,
+        headers: vec![],
+        body: vec![],
+    }));
+    block_on(client.delete_guild_command(app_id, guild_id, cmd_id, &auth)).unwrap();
+    assert_eq!(mock.last_request().method, HttpMethod::Delete);
+
+    let followup = FollowupMessagePayload::content("Vote!")
+        .with_poll(json!({ "question": { "text": "A or B?" } }));
+    let encoded = serde_json::to_value(&followup).unwrap();
+    assert_eq!(encoded["poll"]["question"]["text"], "A or B?");
+}

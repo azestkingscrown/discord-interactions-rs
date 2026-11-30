@@ -20,6 +20,8 @@ default = []
 fast = ["ed25519-dalek/fast"]
 # Optional compatibility bridge to twilight-model types (WASM-compatible).
 twilight-model = ["dep:twilight-model"]
+# Optional native reqwest-backed HttpClient (decoupled from Axum so Lambda & standalone callers can use it).
+reqwest = ["dep:reqwest", "dep:http"]
 
 [dependencies]
 ed25519-dalek.workspace = true
@@ -28,6 +30,8 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 twilight-model = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }
+http = { workspace = true, optional = true }
 
 [[bench]]
 name = "verify_bench"

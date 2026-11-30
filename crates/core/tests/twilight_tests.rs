@@ -41,9 +41,9 @@ fn twilight_model_conversion_and_direct_dispatch_work() {
     msg.extend_from_slice(ping_body);
     let sig = sk.sign(&msg).to_bytes();
 
-    // 1. Minimal Interaction -> TwilightInteraction lossless conversion (preserving extra fields!)
+    // 1. Minimal Interaction -> TwilightInteraction lossless conversion
     let minimal: Interaction = serde_json::from_slice(ping_body).unwrap();
-    assert_eq!(minimal.extra["attachment_size_limit"], 8_388_608);
+    assert_eq!(minimal.attachment_size_limit, Some(8_388_608));
     let tw = minimal.to_twilight().unwrap();
     assert_eq!(tw.kind, TwilightInteractionType::Ping);
     assert_eq!(tw.attachment_size_limit, 8_388_608);

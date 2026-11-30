@@ -61,19 +61,19 @@ Most Rust Discord libraries are built around long-lived Gateway WebSocket connec
 
 ```toml
 # Pure WASM-ready core only (no async runtime or HTTP client)
-discord-http = "0.1"
+discord-http = "0.2"
 
 # Axum + reqwest follow-up client
-discord-http = { version = "0.1", features = ["axum", "reqwest"] }
+discord-http = { version = "0.2", features = ["axum", "reqwest"] }
 
 # Cloudflare Workers (wasm32-unknown-unknown)
-discord-http = { version = "0.1", features = ["worker"] }
+discord-http = { version = "0.2", features = ["worker"] }
 
 # AWS Lambda (lambda_http)
-discord-http = { version = "0.1", features = ["lambda"] }
+discord-http = { version = "0.2", features = ["lambda"] }
 
 # Add optional twilight-model compatibility bridge
-discord-http = { version = "0.1", features = ["axum", "reqwest", "twilight-model"] }
+discord-http = { version = "0.2", features = ["axum", "reqwest", "twilight-model"] }
 ```
 
 ### 2. Axum Example

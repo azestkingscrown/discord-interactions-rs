@@ -295,6 +295,7 @@ pub enum ButtonStyle {
     Success = 3,
     Danger = 4,
     Link = 5,
+    Premium = 6,
 }
 
 /// Fluent builder for Discord Button components (`type: 2`).
@@ -304,6 +305,7 @@ pub struct ButtonBuilder {
     label: Option<String>,
     custom_id: Option<String>,
     url: Option<String>,
+    sku_id: Option<Snowflake>,
     emoji: Option<Value>,
     disabled: Option<bool>,
 }
@@ -331,6 +333,20 @@ impl ButtonBuilder {
             label: Some(label.into()),
             custom_id: None,
             url: Some(url.into()),
+            sku_id: None,
+            emoji: None,
+            disabled: None,
+        }
+    }
+
+    /// Creates a `Premium` (`style: 6`) SKU upsell button (must only carry `sku_id`).
+    pub fn premium(sku_id: Snowflake) -> Self {
+        Self {
+            style: ButtonStyle::Premium,
+            label: None,
+            custom_id: None,
+            url: None,
+            sku_id: Some(sku_id),
             emoji: None,
             disabled: None,
         }
@@ -346,6 +362,7 @@ impl ButtonBuilder {
             label: Some(label.into()),
             custom_id: Some(custom_id.into()),
             url: None,
+            sku_id: None,
             emoji: None,
             disabled: None,
         }
@@ -382,6 +399,9 @@ impl ButtonBuilder {
         }
         if let Some(url) = self.url {
             obj.insert("url".to_owned(), Value::String(url));
+        }
+        if let Some(sku_id) = self.sku_id {
+            obj.insert("sku_id".to_owned(), json!(sku_id));
         }
         if let Some(emoji) = self.emoji {
             obj.insert("emoji".to_owned(), emoji);
@@ -424,6 +444,15 @@ impl SelectOption {
         self
     }
 
+    pub fn emoji_custom(mut self, id: Snowflake, name: impl Into<String>, animated: bool) -> Self {
+        self.emoji = Some(json!({
+            "id": id,
+            "name": name.into(),
+            "animated": animated,
+        }));
+        self
+    }
+
     pub fn default_selected(mut self, selected: bool) -> Self {
         self.default = Some(selected);
         self
@@ -446,12 +475,64 @@ impl SelectOption {
     }
 }
 
+/// Resource kind for a [`SelectDefaultValue`] entry on User/Role/Channel select menus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectDefaultValueKind {
+    User,
+    Role,
+    Channel,
+}
+
+impl SelectDefaultValueKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::Role => "role",
+            Self::Channel => "channel",
+        }
+    }
+}
+
+/// Default selected entity for User, Role, Mentionable, or Channel select menus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectDefaultValue {
+    pub id: Snowflake,
+    pub kind: SelectDefaultValueKind,
+}
+
+impl SelectDefaultValue {
+    pub const fn new(id: Snowflake, kind: SelectDefaultValueKind) -> Self {
+        Self { id, kind }
+    }
+
+    pub const fn user(id: Snowflake) -> Self {
+        Self::new(id, SelectDefaultValueKind::User)
+    }
+
+    pub const fn role(id: Snowflake) -> Self {
+        Self::new(id, SelectDefaultValueKind::Role)
+    }
+
+    pub const fn channel(id: Snowflake) -> Self {
+        Self::new(id, SelectDefaultValueKind::Channel)
+    }
+
+    pub fn build(self) -> Value {
+        json!({
+            "id": self.id,
+            "type": self.kind.as_str(),
+        })
+    }
+}
+
 /// Fluent builder for Discord Select Menu components (String/User/Role/Mentionable/Channel).
 #[derive(Debug, Clone)]
 pub struct SelectMenuBuilder {
     component_type: u8,
     custom_id: String,
     options: Vec<Value>,
+    channel_types: Vec<u8>,
+    default_values: Vec<Value>,
     placeholder: Option<String>,
     min_values: Option<u8>,
     max_values: Option<u8>,
@@ -484,6 +565,8 @@ impl SelectMenuBuilder {
             component_type,
             custom_id: custom_id.into(),
             options: Vec::new(),
+            channel_types: Vec::new(),
+            default_values: Vec::new(),
             placeholder: None,
             min_values: None,
             max_values: None,
@@ -493,6 +576,22 @@ impl SelectMenuBuilder {
 
     pub fn option(mut self, opt: SelectOption) -> Self {
         self.options.push(opt.build());
+        self
+    }
+
+    pub fn channel_types(mut self, channel_types: impl Into<Vec<u8>>) -> Self {
+        self.channel_types = channel_types.into();
+        self
+    }
+
+    pub fn default_value(mut self, value: SelectDefaultValue) -> Self {
+        self.default_values.push(value.build());
+        self
+    }
+
+    pub fn default_values(mut self, values: impl IntoIterator<Item = SelectDefaultValue>) -> Self {
+        self.default_values
+            .extend(values.into_iter().map(SelectDefaultValue::build));
         self
     }
 
@@ -522,6 +621,15 @@ impl SelectMenuBuilder {
         obj.insert("custom_id".to_owned(), Value::String(self.custom_id));
         if !self.options.is_empty() {
             obj.insert("options".to_owned(), Value::Array(self.options));
+        }
+        if !self.channel_types.is_empty() {
+            obj.insert("channel_types".to_owned(), json!(self.channel_types));
+        }
+        if !self.default_values.is_empty() {
+            obj.insert(
+                "default_values".to_owned(),
+                Value::Array(self.default_values),
+            );
         }
         if let Some(p) = self.placeholder {
             obj.insert("placeholder".to_owned(), Value::String(p));
@@ -570,5 +678,149 @@ impl ActionRowBuilder {
             "type": 1,
             "components": self.components,
         })
+    }
+}
+
+/// Fluent builder for a Discord Components v2 Text Display component (`type: 10`).
+#[derive(Debug, Clone)]
+pub struct TextDisplayBuilder {
+    content: String,
+}
+
+impl TextDisplayBuilder {
+    pub fn new(content: impl Into<String>) -> Self {
+        Self {
+            content: content.into(),
+        }
+    }
+
+    pub fn build(self) -> Value {
+        json!({
+            "type": 10,
+            "content": self.content,
+        })
+    }
+}
+
+/// Fluent builder for a Discord Components v2 Separator component (`type: 14`).
+#[derive(Debug, Clone, Default)]
+pub struct SeparatorBuilder {
+    divider: Option<bool>,
+    spacing: Option<u8>,
+}
+
+impl SeparatorBuilder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn divider(mut self, divider: bool) -> Self {
+        self.divider = Some(divider);
+        self
+    }
+
+    /// Sets vertical spacing (`1 = Small`, `2 = Large`).
+    pub fn spacing(mut self, spacing: u8) -> Self {
+        self.spacing = Some(spacing);
+        self
+    }
+
+    pub fn build(self) -> Value {
+        let mut obj = Map::new();
+        obj.insert("type".to_owned(), json!(14));
+        if let Some(divider) = self.divider {
+            obj.insert("divider".to_owned(), Value::Bool(divider));
+        }
+        if let Some(spacing) = self.spacing {
+            obj.insert("spacing".to_owned(), json!(spacing));
+        }
+        Value::Object(obj)
+    }
+}
+
+/// Fluent builder for a Discord Components v2 Section component (`type: 9`).
+#[derive(Debug, Clone, Default)]
+pub struct SectionBuilder {
+    components: Vec<Value>,
+    accessory: Option<Value>,
+}
+
+impl SectionBuilder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn text_display(mut self, content: impl Into<String>) -> Self {
+        self.components
+            .push(TextDisplayBuilder::new(content).build());
+        self
+    }
+
+    pub fn accessory(mut self, accessory: Value) -> Self {
+        self.accessory = Some(accessory);
+        self
+    }
+
+    pub fn build(self) -> Value {
+        let mut obj = Map::new();
+        obj.insert("type".to_owned(), json!(9));
+        obj.insert("components".to_owned(), Value::Array(self.components));
+        if let Some(accessory) = self.accessory {
+            obj.insert("accessory".to_owned(), accessory);
+        }
+        Value::Object(obj)
+    }
+}
+
+/// Fluent builder for a Discord Components v2 Container component (`type: 17`).
+#[derive(Debug, Clone, Default)]
+pub struct ContainerBuilder {
+    components: Vec<Value>,
+    accent_color: Option<u32>,
+    spoiler: Option<bool>,
+}
+
+impl ContainerBuilder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn component(mut self, component: Value) -> Self {
+        self.components.push(component);
+        self
+    }
+
+    pub fn text_display(mut self, content: impl Into<String>) -> Self {
+        self.components
+            .push(TextDisplayBuilder::new(content).build());
+        self
+    }
+
+    pub fn separator(mut self, sep: SeparatorBuilder) -> Self {
+        self.components.push(sep.build());
+        self
+    }
+
+    pub fn accent_color(mut self, color: u32) -> Self {
+        self.accent_color = Some(color & 0xFF_FFFF);
+        self
+    }
+
+    pub fn spoiler(mut self, spoiler: bool) -> Self {
+        self.spoiler = Some(spoiler);
+        self
+    }
+
+    pub fn build(self) -> Value {
+        let mut obj = Map::new();
+        obj.insert("type".to_owned(), json!(17));
+        obj.insert("components".to_owned(), Value::Array(self.components));
+        if let Some(color) = self.accent_color {
+            obj.insert("accent_color".to_owned(), json!(color));
+        }
+        if let Some(spoiler) = self.spoiler {
+            obj.insert("spoiler".to_owned(), Value::Bool(spoiler));
+        }
+        Value::Object(obj)
     }
 }

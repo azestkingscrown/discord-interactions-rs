@@ -16,8 +16,12 @@
 use std::fmt::Display;
 use std::future::Future;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+#[cfg(feature = "reqwest")]
+pub use discord_http_core::reqwest_client::{ReqwestClientError, ReqwestHttpClient};
+
+use discord_http_core::followup::Sleeper;
 use discord_http_core::model::{Interaction, InteractionResponse, Snowflake};
 use discord_http_core::router::Router as InteractionRouter;
 use discord_http_core::verify::{
@@ -36,6 +40,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 type ErrorFormatter = Arc<dyn Fn(&str) -> InteractionResponse + Send + Sync>;
+
+/// Tokio-backed [`Sleeper`] for [`discord_http_core::followup::FollowupClient::with_retry`] on AWS Lambda.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TokioSleeper;
+
+impl Sleeper for TokioSleeper {
+    async fn sleep_ms(&self, millis: u64) {
+        tokio::time::sleep(Duration::from_millis(millis)).await;
+    }
+}
 
 /// How [`handle_lambda_interaction_with_config`] handles [`DispatchOutcome::Deferred`] tasks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -63,19 +63,19 @@
 
 ```toml
 # 순수 WASM 코어만 사용 (비동기 런타임·HTTP 클라이언트 무의존)
-discord-http = "0.1"
+discord-http = "0.2"
 
 # Axum + reqwest Follow-up 클라이언트
-discord-http = { version = "0.1", features = ["axum", "reqwest"] }
+discord-http = { version = "0.2", features = ["axum", "reqwest"] }
 
 # Cloudflare Workers (wasm32-unknown-unknown)
-discord-http = { version = "0.1", features = ["worker"] }
+discord-http = { version = "0.2", features = ["worker"] }
 
 # AWS Lambda (lambda_http)
-discord-http = { version = "0.1", features = ["lambda"] }
+discord-http = { version = "0.2", features = ["lambda"] }
 
 # Twilight 모델 브릿지 추가
-discord-http = { version = "0.1", features = ["axum", "reqwest", "twilight-model"] }
+discord-http = { version = "0.2", features = ["axum", "reqwest", "twilight-model"] }
 ```
 
 ### 2. Axum 예제

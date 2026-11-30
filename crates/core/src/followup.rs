@@ -221,6 +221,8 @@ pub struct EditMessagePayload {
     pub allowed_mentions: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flags: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub poll: Option<Value>,
 }
 
 impl EditMessagePayload {
@@ -255,6 +257,11 @@ impl EditMessagePayload {
         self.flags = Some(self.flags.unwrap_or(0) | flags);
         self
     }
+
+    pub fn with_poll(mut self, poll: Value) -> Self {
+        self.poll = Some(poll);
+        self
+    }
 }
 
 /// JSON payload for creating a new follow-up message (`POST /webhooks/{id}/{token}`).
@@ -272,6 +279,8 @@ pub struct FollowupMessagePayload {
     pub allowed_mentions: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flags: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub poll: Option<Value>,
 }
 
 impl FollowupMessagePayload {
@@ -317,6 +326,11 @@ impl FollowupMessagePayload {
 
     pub fn with_flags(mut self, flags: u64) -> Self {
         self.flags = Some(self.flags.unwrap_or(0) | flags);
+        self
+    }
+
+    pub fn with_poll(mut self, poll: Value) -> Self {
+        self.poll = Some(poll);
         self
     }
 }
@@ -599,6 +613,99 @@ impl<C: HttpClient, S: Sleeper> FollowupClient<C, S> {
         );
         self.send_json(HttpMethod::Put, url, Some(auth), commands)
             .await
+    }
+
+    /// Creates a single global application command (`POST /applications/{app_id}/commands`).
+    pub async fn create_global_command(
+        &self,
+        application_id: Snowflake,
+        auth: &AuthToken,
+        command: &CommandDefinition,
+    ) -> Result<Value, FollowupError<C::Error>> {
+        let url = format!("{}/applications/{application_id}/commands", self.base_url);
+        self.send_json(HttpMethod::Post, url, Some(auth), command)
+            .await
+    }
+
+    /// Edits a single global application command (`PATCH /applications/{app_id}/commands/{command_id}`).
+    pub async fn edit_global_command(
+        &self,
+        application_id: Snowflake,
+        command_id: Snowflake,
+        auth: &AuthToken,
+        command: &CommandDefinition,
+    ) -> Result<Value, FollowupError<C::Error>> {
+        let url = format!(
+            "{}/applications/{application_id}/commands/{command_id}",
+            self.base_url
+        );
+        self.send_json(HttpMethod::Patch, url, Some(auth), command)
+            .await
+    }
+
+    /// Deletes a single global application command (`DELETE /applications/{app_id}/commands/{command_id}`).
+    pub async fn delete_global_command(
+        &self,
+        application_id: Snowflake,
+        command_id: Snowflake,
+        auth: &AuthToken,
+    ) -> Result<(), FollowupError<C::Error>> {
+        let url = format!(
+            "{}/applications/{application_id}/commands/{command_id}",
+            self.base_url
+        );
+        self.send_empty(HttpMethod::Delete, url, Some(auth)).await
+    }
+
+    /// Creates a single guild-scoped application command
+    /// (`POST /applications/{app_id}/guilds/{guild_id}/commands`).
+    pub async fn create_guild_command(
+        &self,
+        application_id: Snowflake,
+        guild_id: Snowflake,
+        auth: &AuthToken,
+        command: &CommandDefinition,
+    ) -> Result<Value, FollowupError<C::Error>> {
+        let url = format!(
+            "{}/applications/{application_id}/guilds/{guild_id}/commands",
+            self.base_url
+        );
+        self.send_json(HttpMethod::Post, url, Some(auth), command)
+            .await
+    }
+
+    /// Edits a single guild-scoped application command
+    /// (`PATCH /applications/{app_id}/guilds/{guild_id}/commands/{command_id}`).
+    pub async fn edit_guild_command(
+        &self,
+        application_id: Snowflake,
+        guild_id: Snowflake,
+        command_id: Snowflake,
+        auth: &AuthToken,
+        command: &CommandDefinition,
+    ) -> Result<Value, FollowupError<C::Error>> {
+        let url = format!(
+            "{}/applications/{application_id}/guilds/{guild_id}/commands/{command_id}",
+            self.base_url
+        );
+        self.send_json(HttpMethod::Patch, url, Some(auth), command)
+            .await
+    }
+
+    /// Deletes a single guild-scoped application command
+    /// (`DELETE /applications/{app_id}/guilds/{guild_id}/commands/{command_id}`).
+    pub async fn delete_guild_command(
+        &self,
+        application_id: Snowflake,
+        guild_id: Snowflake,
+        command_id: Snowflake,
+        auth: &AuthToken,
+    ) -> Result<(), FollowupError<C::Error>> {
+        let url = format!(
+            "{}/applications/{application_id}/guilds/{guild_id}/commands/{command_id}",
+            self.base_url
+        );
+        self.send_empty(HttpMethod::Delete, url, Some(auth)).await
     }
 
     async fn send_get(

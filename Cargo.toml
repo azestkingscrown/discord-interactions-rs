@@ -12,17 +12,17 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/azestkingscrown/discord-interactions-rs"
 readme = "README.md"
 
 [workspace.dependencies]
-discord-http-core = { path = "crates/core", version = "0.1.0" }
-discord-http-axum = { path = "crates/axum", version = "0.1.0" }
-discord-http-worker = { path = "crates/worker", version = "0.1.0" }
-discord-http-lambda = { path = "crates/lambda", version = "0.1.0" }
+discord-http-core = { path = "crates/core", version = "0.2.0" }
+discord-http-axum = { path = "crates/axum", version = "0.2.0" }
+discord-http-worker = { path = "crates/worker", version = "0.2.0" }
+discord-http-lambda = { path = "crates/lambda", version = "0.2.0" }
 
 # Disable default features to minimize WASM size (enable precomputed tables via `discord-http-core/fast`)
 ed25519-dalek = { version = "2", default-features = false }

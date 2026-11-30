@@ -4,7 +4,7 @@
 //! protocol enums include `Unknown(u8)` variants so Discord schema additions do not break
 //! deserialization.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::str::FromStr;
 
@@ -43,6 +43,7 @@ pub mod response_type {
     pub const UPDATE_MESSAGE: u8 = 7;
     pub const APPLICATION_COMMAND_AUTOCOMPLETE_RESULT: u8 = 8;
     pub const MODAL: u8 = 9;
+    pub const LAUNCH_ACTIVITY: u8 = 12;
 }
 
 /// A Discord 64-bit Snowflake identifier serialized as a JSON string.
@@ -155,12 +156,13 @@ impl<'de> Deserialize<'de> for InteractionType {
     }
 }
 
-/// Discord Application Command type (`1 = ChatInput`, `2 = User`, `3 = Message`).
+/// Discord Application Command type (`1 = ChatInput`, `2 = User`, `3 = Message`, `4 = PrimaryEntryPoint`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ApplicationCommandType {
     ChatInput,
     User,
     Message,
+    PrimaryEntryPoint,
     Unknown(u8),
 }
 
@@ -170,6 +172,7 @@ impl From<u8> for ApplicationCommandType {
             1 => Self::ChatInput,
             2 => Self::User,
             3 => Self::Message,
+            4 => Self::PrimaryEntryPoint,
             other => Self::Unknown(other),
         }
     }
@@ -181,6 +184,7 @@ impl From<ApplicationCommandType> for u8 {
             ApplicationCommandType::ChatInput => 1,
             ApplicationCommandType::User => 2,
             ApplicationCommandType::Message => 3,
+            ApplicationCommandType::PrimaryEntryPoint => 4,
             ApplicationCommandType::Unknown(other) => other,
         }
     }
@@ -265,7 +269,7 @@ impl<'de> Deserialize<'de> for CommandOptionType {
     }
 }
 
-/// Discord Message / Modal Component type.
+/// Discord Message / Modal Component type (including Components v2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComponentType {
     ActionRow,
@@ -276,6 +280,13 @@ pub enum ComponentType {
     RoleSelect,
     MentionableSelect,
     ChannelSelect,
+    Section,
+    TextDisplay,
+    Thumbnail,
+    MediaGallery,
+    File,
+    Separator,
+    Container,
     Label,
     Unknown(u8),
 }
@@ -291,6 +302,13 @@ impl From<u8> for ComponentType {
             6 => Self::RoleSelect,
             7 => Self::MentionableSelect,
             8 => Self::ChannelSelect,
+            9 => Self::Section,
+            10 => Self::TextDisplay,
+            11 => Self::Thumbnail,
+            12 => Self::MediaGallery,
+            13 => Self::File,
+            14 => Self::Separator,
+            17 => Self::Container,
             18 => Self::Label,
             other => Self::Unknown(other),
         }
@@ -308,8 +326,46 @@ impl From<ComponentType> for u8 {
             ComponentType::RoleSelect => 6,
             ComponentType::MentionableSelect => 7,
             ComponentType::ChannelSelect => 8,
+            ComponentType::Section => 9,
+            ComponentType::TextDisplay => 10,
+            ComponentType::Thumbnail => 11,
+            ComponentType::MediaGallery => 12,
+            ComponentType::File => 13,
+            ComponentType::Separator => 14,
+            ComponentType::Container => 17,
             ComponentType::Label => 18,
             ComponentType::Unknown(other) => other,
+        }
+    }
+}
+
+/// Context where a Discord Interaction was triggered (`0 = Guild`, `1 = BotDm`, `2 = PrivateChannel`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InteractionContextType {
+    Guild,
+    BotDm,
+    PrivateChannel,
+    Unknown(u8),
+}
+
+impl From<u8> for InteractionContextType {
+    fn from(value: u8) -> Self {
+        match value {
+            0 => Self::Guild,
+            1 => Self::BotDm,
+            2 => Self::PrivateChannel,
+            other => Self::Unknown(other),
+        }
+    }
+}
+
+impl From<InteractionContextType> for u8 {
+    fn from(value: InteractionContextType) -> Self {
+        match value {
+            InteractionContextType::Guild => 0,
+            InteractionContextType::BotDm => 1,
+            InteractionContextType::PrivateChannel => 2,
+            InteractionContextType::Unknown(other) => other,
         }
     }
 }
@@ -351,6 +407,14 @@ pub struct Interaction {
     pub context: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app_permissions: Option<String>,
+    #[serde(default)]
+    pub authorizing_integration_owners: BTreeMap<String, Snowflake>,
+    #[serde(default)]
+    pub entitlements: Vec<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attachment_size_limit: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub member: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -423,6 +487,11 @@ impl Interaction {
         self.user
             .as_ref()
             .and_then(|u| serde_json::from_value::<ResolvedUser>(u.clone()).ok())
+    }
+
+    /// Returns the typed [`InteractionContextType`] if `self.context` is present.
+    pub fn context_type(&self) -> Option<InteractionContextType> {
+        self.context.map(InteractionContextType::from)
     }
 
     /// Parses `self.app_permissions` into a [`Permissions`] bitfield.
@@ -751,6 +820,8 @@ impl ModalSubmitData {
 pub struct AutocompleteChoice {
     pub name: String,
     pub value: Value,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub name_localizations: BTreeMap<String, String>,
 }
 
 impl AutocompleteChoice {
@@ -758,6 +829,7 @@ impl AutocompleteChoice {
         Self {
             name: name.into(),
             value: Value::String(value.into()),
+            name_localizations: BTreeMap::new(),
         }
     }
 
@@ -765,6 +837,7 @@ impl AutocompleteChoice {
         Self {
             name: name.into(),
             value: json!(value),
+            name_localizations: BTreeMap::new(),
         }
     }
 
@@ -772,7 +845,18 @@ impl AutocompleteChoice {
         Self {
             name: name.into(),
             value: json!(value),
+            name_localizations: BTreeMap::new(),
         }
+    }
+
+    pub fn name_localization(
+        mut self,
+        locale: impl Into<String>,
+        localized: impl Into<String>,
+    ) -> Self {
+        self.name_localizations
+            .insert(locale.into(), localized.into());
+        self
     }
 }
 
@@ -883,6 +967,15 @@ impl InteractionResponse {
         Self {
             kind: response_type::MODAL,
             data: Some(modal_data),
+            files: Vec::new(),
+        }
+    }
+
+    /// Type `12` (`LAUNCH_ACTIVITY`) response to launch an embedded Discord Activity.
+    pub fn launch_activity() -> Self {
+        Self {
+            kind: response_type::LAUNCH_ACTIVITY,
+            data: None,
             files: Vec::new(),
         }
     }
@@ -1011,6 +1104,7 @@ pub struct MessageResponseBuilder {
     flags: u64,
     tts: Option<bool>,
     allowed_mentions: Option<Value>,
+    poll: Option<Value>,
 }
 
 impl MessageResponseBuilder {
@@ -1024,6 +1118,7 @@ impl MessageResponseBuilder {
             flags: 0,
             tts: None,
             allowed_mentions: None,
+            poll: None,
         }
     }
 
@@ -1077,6 +1172,18 @@ impl MessageResponseBuilder {
         self
     }
 
+    /// Attaches a Discord Poll object to this response.
+    pub fn poll(mut self, poll: Value) -> Self {
+        self.poll = Some(poll);
+        self
+    }
+
+    /// Marks this response as using Discord Components v2 (`FLAG_IS_COMPONENTS_V2`).
+    pub fn components_v2(mut self) -> Self {
+        self.flags |= FLAG_IS_COMPONENTS_V2;
+        self
+    }
+
     pub fn build(self) -> InteractionResponse {
         let mut data = Map::new();
         if let Some(content) = self.content {
@@ -1097,6 +1204,9 @@ impl MessageResponseBuilder {
         if let Some(am) = self.allowed_mentions {
             data.insert("allowed_mentions".to_owned(), am);
         }
+        if let Some(poll) = self.poll {
+            data.insert("poll".to_owned(), poll);
+        }
         InteractionResponse {
             kind: self.kind,
             data: Some(Value::Object(data)),
@@ -1110,6 +1220,95 @@ impl MessageResponseBuilder {
 pub enum TextInputStyle {
     Short = 1,
     Paragraph = 2,
+}
+
+/// Fluent builder for a Discord modal Text Input component (`type: 4`).
+#[derive(Debug, Clone)]
+pub struct TextInputBuilder {
+    custom_id: String,
+    label: String,
+    style: TextInputStyle,
+    required: Option<bool>,
+    placeholder: Option<String>,
+    value: Option<String>,
+    min_length: Option<u16>,
+    max_length: Option<u16>,
+}
+
+impl TextInputBuilder {
+    pub fn new(
+        custom_id: impl Into<String>,
+        label: impl Into<String>,
+        style: TextInputStyle,
+    ) -> Self {
+        Self {
+            custom_id: custom_id.into(),
+            label: label.into(),
+            style,
+            required: None,
+            placeholder: None,
+            value: None,
+            min_length: None,
+            max_length: None,
+        }
+    }
+
+    pub fn short(custom_id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self::new(custom_id, label, TextInputStyle::Short)
+    }
+
+    pub fn paragraph(custom_id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self::new(custom_id, label, TextInputStyle::Paragraph)
+    }
+
+    pub fn required(mut self, required: bool) -> Self {
+        self.required = Some(required);
+        self
+    }
+
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
+    pub fn value(mut self, value: impl Into<String>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    pub fn min_length(mut self, min_length: u16) -> Self {
+        self.min_length = Some(min_length);
+        self
+    }
+
+    pub fn max_length(mut self, max_length: u16) -> Self {
+        self.max_length = Some(max_length);
+        self
+    }
+
+    pub fn build(self) -> Value {
+        let mut obj = Map::new();
+        obj.insert("type".to_owned(), json!(4));
+        obj.insert("custom_id".to_owned(), Value::String(self.custom_id));
+        obj.insert("label".to_owned(), Value::String(self.label));
+        obj.insert("style".to_owned(), json!(self.style as u8));
+        if let Some(required) = self.required {
+            obj.insert("required".to_owned(), Value::Bool(required));
+        }
+        if let Some(placeholder) = self.placeholder {
+            obj.insert("placeholder".to_owned(), Value::String(placeholder));
+        }
+        if let Some(value) = self.value {
+            obj.insert("value".to_owned(), Value::String(value));
+        }
+        if let Some(min_length) = self.min_length {
+            obj.insert("min_length".to_owned(), json!(min_length));
+        }
+        if let Some(max_length) = self.max_length {
+            obj.insert("max_length".to_owned(), json!(max_length));
+        }
+        Value::Object(obj)
+    }
 }
 
 /// Fluent builder for Discord popup modals (`type: 9`).
@@ -1131,21 +1330,20 @@ impl ModalBuilder {
 
     /// Adds a single text input wrapped in an Action Row (`type: 1`).
     pub fn text_input(
-        mut self,
+        self,
         custom_id: impl Into<String>,
         label: impl Into<String>,
         style: TextInputStyle,
         required: bool,
     ) -> Self {
+        self.text_input_builder(TextInputBuilder::new(custom_id, label, style).required(required))
+    }
+
+    /// Adds a configured [`TextInputBuilder`] wrapped in an Action Row (`type: 1`).
+    pub fn text_input_builder(mut self, input: TextInputBuilder) -> Self {
         self.components.push(json!({
             "type": 1,
-            "components": [{
-                "type": 4,
-                "custom_id": custom_id.into(),
-                "label": label.into(),
-                "style": style as u8,
-                "required": required,
-            }]
+            "components": [input.build()]
         }));
         self
     }
@@ -1170,8 +1368,12 @@ impl ModalBuilder {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CommandDefinition {
     pub name: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub name_localizations: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub description_localizations: BTreeMap<String, String>,
     #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
     pub kind: Option<ApplicationCommandType>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1179,9 +1381,13 @@ pub struct CommandDefinition {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_member_permissions: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub nsfw: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub integration_types: Option<Vec<u8>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contexts: Option<Vec<u8>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub handler: Option<u8>,
 }
 
 impl CommandDefinition {
@@ -1189,12 +1395,16 @@ impl CommandDefinition {
     pub fn chat_input(name: impl Into<String>, description: impl Into<String>) -> Self {
         Self {
             name: name.into(),
+            name_localizations: BTreeMap::new(),
             description: Some(description.into()),
+            description_localizations: BTreeMap::new(),
             kind: Some(ApplicationCommandType::ChatInput),
             options: Vec::new(),
             default_member_permissions: None,
+            nsfw: None,
             integration_types: None,
             contexts: None,
+            handler: None,
         }
     }
 
@@ -1202,12 +1412,16 @@ impl CommandDefinition {
     pub fn user(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
+            name_localizations: BTreeMap::new(),
             description: None,
+            description_localizations: BTreeMap::new(),
             kind: Some(ApplicationCommandType::User),
             options: Vec::new(),
             default_member_permissions: None,
+            nsfw: None,
             integration_types: None,
             contexts: None,
+            handler: None,
         }
     }
 
@@ -1215,13 +1429,54 @@ impl CommandDefinition {
     pub fn message(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
+            name_localizations: BTreeMap::new(),
             description: None,
+            description_localizations: BTreeMap::new(),
             kind: Some(ApplicationCommandType::Message),
             options: Vec::new(),
             default_member_permissions: None,
+            nsfw: None,
             integration_types: None,
             contexts: None,
+            handler: None,
         }
+    }
+
+    /// Creates a `PRIMARY_ENTRY_POINT` (type `4`) command definition for Discord Activities.
+    pub fn primary_entry_point(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            name_localizations: BTreeMap::new(),
+            description: Some(description.into()),
+            description_localizations: BTreeMap::new(),
+            kind: Some(ApplicationCommandType::PrimaryEntryPoint),
+            options: Vec::new(),
+            default_member_permissions: None,
+            nsfw: None,
+            integration_types: None,
+            contexts: None,
+            handler: None,
+        }
+    }
+
+    pub fn name_localization(
+        mut self,
+        locale: impl Into<String>,
+        localized: impl Into<String>,
+    ) -> Self {
+        self.name_localizations
+            .insert(locale.into(), localized.into());
+        self
+    }
+
+    pub fn description_localization(
+        mut self,
+        locale: impl Into<String>,
+        localized: impl Into<String>,
+    ) -> Self {
+        self.description_localizations
+            .insert(locale.into(), localized.into());
+        self
     }
 
     pub fn option(mut self, option: CommandOptionDefinition) -> Self {
@@ -1233,6 +1488,26 @@ impl CommandDefinition {
         self.default_member_permissions = Some(permissions.into());
         self
     }
+
+    pub fn nsfw(mut self, nsfw: bool) -> Self {
+        self.nsfw = Some(nsfw);
+        self
+    }
+
+    pub fn integration_types(mut self, integration_types: impl Into<Vec<u8>>) -> Self {
+        self.integration_types = Some(integration_types.into());
+        self
+    }
+
+    pub fn contexts(mut self, contexts: impl Into<Vec<u8>>) -> Self {
+        self.contexts = Some(contexts.into());
+        self
+    }
+
+    pub fn handler(mut self, handler: u8) -> Self {
+        self.handler = Some(handler);
+        self
+    }
 }
 
 /// Option definition nested inside a [`CommandDefinition`].
@@ -1241,7 +1516,11 @@ pub struct CommandOptionDefinition {
     #[serde(rename = "type")]
     pub kind: CommandOptionType,
     pub name: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub name_localizations: BTreeMap<String, String>,
     pub description: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub description_localizations: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1250,6 +1529,18 @@ pub struct CommandOptionDefinition {
     pub choices: Vec<AutocompleteChoice>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<CommandOptionDefinition>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub channel_types: Vec<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_value: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_value: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_length: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u16>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub file_types: Vec<String>,
 }
 
 impl CommandOptionDefinition {
@@ -1261,11 +1552,19 @@ impl CommandOptionDefinition {
         Self {
             kind,
             name: name.into(),
+            name_localizations: BTreeMap::new(),
             description: description.into(),
+            description_localizations: BTreeMap::new(),
             required: None,
             autocomplete: None,
             choices: Vec::new(),
             options: Vec::new(),
+            channel_types: Vec::new(),
+            min_value: None,
+            max_value: None,
+            min_length: None,
+            max_length: None,
+            file_types: Vec::new(),
         }
     }
 
@@ -1293,6 +1592,46 @@ impl CommandOptionDefinition {
         Self::new(CommandOptionType::User, name, description)
     }
 
+    pub fn channel(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::new(CommandOptionType::Channel, name, description)
+    }
+
+    pub fn role(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::new(CommandOptionType::Role, name, description)
+    }
+
+    pub fn mentionable(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::new(CommandOptionType::Mentionable, name, description)
+    }
+
+    pub fn number(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::new(CommandOptionType::Number, name, description)
+    }
+
+    pub fn attachment(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::new(CommandOptionType::Attachment, name, description)
+    }
+
+    pub fn name_localization(
+        mut self,
+        locale: impl Into<String>,
+        localized: impl Into<String>,
+    ) -> Self {
+        self.name_localizations
+            .insert(locale.into(), localized.into());
+        self
+    }
+
+    pub fn description_localization(
+        mut self,
+        locale: impl Into<String>,
+        localized: impl Into<String>,
+    ) -> Self {
+        self.description_localizations
+            .insert(locale.into(), localized.into());
+        self
+    }
+
     pub fn required(mut self, required: bool) -> Self {
         self.required = Some(required);
         self
@@ -1310,6 +1649,50 @@ impl CommandOptionDefinition {
 
     pub fn option(mut self, nested: CommandOptionDefinition) -> Self {
         self.options.push(nested);
+        self
+    }
+
+    pub fn channel_types(mut self, channel_types: impl Into<Vec<u8>>) -> Self {
+        self.channel_types = channel_types.into();
+        self
+    }
+
+    pub fn min_value_i64(mut self, min: i64) -> Self {
+        self.min_value = Some(json!(min));
+        self
+    }
+
+    pub fn max_value_i64(mut self, max: i64) -> Self {
+        self.max_value = Some(json!(max));
+        self
+    }
+
+    pub fn min_value_f64(mut self, min: f64) -> Self {
+        self.min_value = Some(json!(min));
+        self
+    }
+
+    pub fn max_value_f64(mut self, max: f64) -> Self {
+        self.max_value = Some(json!(max));
+        self
+    }
+
+    pub fn min_length(mut self, min_length: u16) -> Self {
+        self.min_length = Some(min_length);
+        self
+    }
+
+    pub fn max_length(mut self, max_length: u16) -> Self {
+        self.max_length = Some(max_length);
+        self
+    }
+
+    pub fn file_types<I, S>(mut self, file_types: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.file_types = file_types.into_iter().map(Into::into).collect();
         self
     }
 }
